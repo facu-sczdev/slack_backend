@@ -11,6 +11,14 @@ const publicUser = (user) => ({
   email: user.email
 });
 
+async function sendVerificationEmailInBackground(email, token) {
+  try {
+    await sendVerificationEmail(email, token);
+  } catch (error) {
+    console.error('Verification email delivery failed:', error);
+  }
+}
+
 export const authService = {
   async register({ name, email, password }) {
     const existing = await userRepository.findByEmail(email);
@@ -30,15 +38,7 @@ export const authService = {
     const user = existing ? Object.assign(existing, userData) : await userRepository.create(userData);
     if (existing) await userRepository.save(user);
 
-    try {
-      await sendVerificationEmail(email, rawToken);
-    } catch (error) {
-      throw new AppError(
-        'No se pudo enviar el correo de verificación. Intenta nuevamente en unos minutos.',
-        503,
-        { cause: error }
-      );
-    }
+    void sendVerificationEmailInBackground(email, rawToken);
     return { message: 'Cuenta creada. Revisa tu correo para activarla.' };
   },
 
