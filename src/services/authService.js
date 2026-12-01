@@ -30,7 +30,15 @@ export const authService = {
     const user = existing ? Object.assign(existing, userData) : await userRepository.create(userData);
     if (existing) await userRepository.save(user);
 
-    await sendVerificationEmail(email, rawToken);
+    try {
+      await sendVerificationEmail(email, rawToken);
+    } catch (error) {
+      throw new AppError(
+        'No se pudo enviar el correo de verificación. Intenta nuevamente en unos minutos.',
+        503,
+        { cause: error }
+      );
+    }
     return { message: 'Cuenta creada. Revisa tu correo para activarla.' };
   },
 
