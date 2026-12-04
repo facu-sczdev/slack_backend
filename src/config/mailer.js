@@ -1,5 +1,3 @@
-import nodemailer from 'nodemailer';
-
 function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -11,31 +9,28 @@ function escapeHtml(value) {
 }
 
 export async function sendVerificationEmail(email, token) {
-  const { GMAIL_USER, GMAIL_PASSWORD, URL_FRONTEND } = process.env;
-  const gmailPassword = GMAIL_PASSWORD?.replace(/\s/g, '');
+  const { RESEND_API_KEY, RESEND_FROM, URL_FRONTEND } = process.env;
 
-  if (!GMAIL_USER || !gmailPassword || !URL_FRONTEND) {
-    throw new Error('GMAIL_USER, GMAIL_PASSWORD, and URL_FRONTEND are required to send verification emails');
+  if (!RESEND_API_KEY || !RESEND_FROM || !URL_FRONTEND) {
+    throw new Error('RESEND_API_KEY, RESEND_FROM, and URL_FRONTEND are required to send verification emails');
   }
 
-  const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false,
-    connectionTimeout: 8000,
-    socketTimeout: 8000,
-    auth: { user: GMAIL_USER, pass: gmailPassword }
-  });
   const frontendUrl = URL_FRONTEND.split(',')[0].trim().replace(/\/$/, '');
   const verificationUrl = `${frontendUrl}/verify-email?token=${encodeURIComponent(token)}`;
   const safeVerificationUrl = escapeHtml(verificationUrl);
 
-  await transporter.sendMail({
-    from: GMAIL_USER,
-    to: email,
-    subject: 'Confirma tu dirección de correo electrónico',
-    text: `Confirma tu dirección de correo electrónico\n\nHaz clic en el botón para activar tu cuenta:\n${verificationUrl}\n\nEl enlace vence en 24 horas.`,
-    html: `<!doctype html>
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: RESEND_FROM,
+      to: [email],
+      subject: 'Confirma tu dirección de correo electrónico',
+      text: `Confirma tu dirección de correo electrónico\n\nHaz clic en el botón para activar tu cuenta:\n${verificationUrl}\n\nEl enlace vence en 24 horas.`,
+      html: `<!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8">
@@ -66,5 +61,12 @@ export async function sendVerificationEmail(email, token) {
     </table>
   </body>
 </html>`
+    }),
+    signal: AbortSignal.timeout(10000)
   });
+
+  if (!response.ok) {
+    const details = await response.text();
+    throw new Error(`Resend request failed (${response.status}): ${details}`);
+  }
 }

@@ -6,7 +6,7 @@ API REST de Slack, una aplicación de colaboración con autenticación por corre
 
 - Node.js 20 o superior
 - Una instancia MongoDB local o MongoDB Atlas
-- Gmail con una contraseña de aplicación para enviar verificaciones
+- Una cuenta de Resend con API key y un dominio remitente verificado
 
 ## Instalación y ejecución local
 
@@ -33,8 +33,8 @@ npm start
 | `MONGO_DB_URI` | Sí | URI de conexión a MongoDB. |
 | `MONGO_DB_NAME` | No | Base de datos a seleccionar; opcional si la URI ya la especifica. |
 | `JWT_SECRET` | Sí | Secreto largo, único y aleatorio para firmar los JWT. Reemplaza el marcador del ejemplo. |
-| `GMAIL_USER` | Sí para registro | Cuenta Gmail remitente. |
-| `GMAIL_PASSWORD` | Sí para registro | Contraseña de aplicación de Gmail, no la contraseña normal de la cuenta. |
+| `RESEND_API_KEY` | Sí para registro | Clave de API para enviar correos mediante HTTPS. |
+| `RESEND_FROM` | Sí para registro | Remitente autorizado en Resend, por ejemplo `Slack <no-reply@tu-dominio-verificado.com>`. |
 | `URL_FRONTEND` | Sí para registro | Origen del frontend y enlace de activación. En local: `http://localhost:5173`. Si contiene varios orígenes separados por comas, el primero se usa para el correo. |
 | `URL_BACKEND` | Despliegue | URL pública de esta API; úsala como base para `VITE_API_URL` en el frontend. |
 | `PORT` | No | Puerto HTTP; predeterminado `4000` o el puerto que asigne el hosting. |
@@ -49,7 +49,7 @@ Las rutas de canales y mensajes, y `/api/auth/me`, requieren `Authorization: Bea
 | Método | Ruta | Entrada | Respuesta / comportamiento |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | — | `200`, `{ "status": "ok" }`. |
-| `POST` | `/api/auth/register` | `{ "name": string, "email": string, "password": string }` | `201`, mensaje de confirmación. Crea una cuenta pendiente y envía un enlace de activación por Gmail. Nombre: 2–80 caracteres; contraseña: 8–128. |
+| `POST` | `/api/auth/register` | `{ "name": string, "email": string, "password": string }` | `201`, mensaje de confirmación. Crea una cuenta pendiente y envía un enlace de activación mediante Resend. Nombre: 2–80 caracteres; contraseña: 8–128. |
 | `GET` | `/api/auth/verify-email?token=...` | Token recibido por correo | `200`, mensaje de verificación. El token vence en 24 horas. |
 | `POST` | `/api/auth/login` | `{ "email": string, "password": string }` | `200`, `{ "token": string, "user": { "id", "name", "email" } }`. Requiere cuenta verificada. |
 | `GET` | `/api/auth/me` | JWT | `200`, `{ "user": { "id", "name", "email" } }`. |
@@ -73,4 +73,4 @@ Importa [`postman/slack.postman_collection.json`](./postman/slack.postman_collec
 
 ## Despliegue
 
-`render.yaml` configura el servicio de Render para esta API. Define en el panel las variables requeridas, MongoDB Atlas, Gmail y el origen público del frontend en `URL_FRONTEND`. Usa HTTPS y secretos únicos en producción.
+`render.yaml` configura el servicio de Render para esta API. Define en el panel las variables requeridas, MongoDB Atlas, Resend y el origen público del frontend en `URL_FRONTEND`. Verifica el dominio remitente en Resend antes de enviar a destinatarios externos. Usa HTTPS y secretos únicos en producción.

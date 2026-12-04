@@ -18,7 +18,7 @@ services:
         value: 1d
       - key: URL_FRONTEND
         sync: false
-      - key: GMAIL_USER
+      - key: RESEND_API_KEY
         sync: false
-      - key: GMAIL_PASSWORD
+      - key: RESEND_FROM
         sync: false
