@@ -9,28 +9,32 @@ function escapeHtml(value) {
 }
 
 export async function sendVerificationEmail(email, token) {
-  const { RESEND_API_KEY, RESEND_FROM, URL_FRONTEND } = process.env;
+  const { BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME, URL_FRONTEND } = process.env;
 
-  if (!RESEND_API_KEY || !RESEND_FROM || !URL_FRONTEND) {
-    throw new Error('RESEND_API_KEY, RESEND_FROM, and URL_FRONTEND are required to send verification emails');
+  if (!BREVO_API_KEY || !BREVO_SENDER_EMAIL || !URL_FRONTEND) {
+    throw new Error('Faltan BREVO_API_KEY, BREVO_SENDER_EMAIL o URL_FRONTEND');
   }
 
   const frontendUrl = URL_FRONTEND.split(',')[0].trim().replace(/\/$/, '');
   const verificationUrl = `${frontendUrl}/verify-email?token=${encodeURIComponent(token)}`;
   const safeVerificationUrl = escapeHtml(verificationUrl);
 
-  const response = await fetch('https://api.resend.com/emails', {
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      'Content-Type': 'application/json'
+      'api-key': BREVO_API_KEY,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
     },
     body: JSON.stringify({
-      from: RESEND_FROM,
-      to: [email],
+      sender: {
+        name: BREVO_SENDER_NAME || 'Slack Clone',
+        email: BREVO_SENDER_EMAIL
+      },
+      to: [{ email }],
       subject: 'Confirma tu dirección de correo electrónico',
-      text: `Confirma tu dirección de correo electrónico\n\nHaz clic en el botón para activar tu cuenta:\n${verificationUrl}\n\nEl enlace vence en 24 horas.`,
-      html: `<!doctype html>
+      textContent: `Confirma tu dirección de correo electrónico\n\nHaz clic en el enlace para activar tu cuenta:\n${verificationUrl}\n\nEl enlace vence en 24 horas.`,
+      htmlContent: `<!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8">
@@ -67,6 +71,6 @@ export async function sendVerificationEmail(email, token) {
 
   if (!response.ok) {
     const details = await response.text();
-    throw new Error(`Resend request failed (${response.status}): ${details}`);
+    throw new Error(`Brevo request failed (${response.status}): ${details}`);
   }
 }
