@@ -7,8 +7,15 @@ export const workspaceService = {
     const defaultWorkspace = await workspaceRepository.ensureDefault();
     return workspaceRepository.listForUser(userId, defaultWorkspace._id);
   },
-  create(name, userId) {
-    return workspaceRepository.create({ name, createdBy: userId });
+  async create(name, userId) {
+    try {
+      return await workspaceRepository.create({ name, createdBy: userId });
+    } catch (error) {
+      if (error.code === 11000) {
+        throw new AppError('Ya tienes un espacio de trabajo con ese nombre', 409);
+      }
+      throw error;
+    }
   },
   async getForUser(id, userId) {
     if (!mongoose.isValidObjectId(id)) {

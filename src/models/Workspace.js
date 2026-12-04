@@ -13,5 +13,6 @@ workspaceSchema.index(
   { isDefault: 1 },
   { unique: true, partialFilterExpression: { isDefault: true } }
 );
+workspaceSchema.index({ createdBy: 1, name: 1 }, { unique: true });
 
 export default mongoose.model('Workspace', workspaceSchema);

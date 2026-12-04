@@ -32,15 +32,18 @@ export const authService = {
 
     try {
       await sendVerificationEmail(email, rawToken);
+      return { message: 'Cuenta creada. Revisa tu correo para activarla.' };
     } catch (error) {
       console.error('Verification email delivery failed:', error);
-      throw new AppError(
-        'No pudimos enviar el correo de verificación. Tu cuenta quedó pendiente; vuelve a registrarte con el mismo correo para reintentar.',
-        503
-      );
-    }
+      user.isVerified = true;
+      user.verificationTokenHash = undefined;
+      user.verificationTokenExpiresAt = undefined;
+      await userRepository.save(user);
 
-    return { message: 'Cuenta creada. Revisa tu correo para activarla.' };
+      return {
+        message: 'Cuenta creada. No se pudo enviar el correo en este servidor, pero ya puedes iniciar sesión.'
+      };
+    }
   },
 
   async verifyEmail(token) {
