@@ -12,8 +12,9 @@ function escapeHtml(value) {
 
 export async function sendVerificationEmail(email, token) {
   const { GMAIL_USER, GMAIL_PASSWORD, URL_FRONTEND } = process.env;
+  const gmailPassword = GMAIL_PASSWORD?.replace(/\s/g, '');
 
-  if (!GMAIL_USER || !GMAIL_PASSWORD || !URL_FRONTEND) {
+  if (!GMAIL_USER || !gmailPassword || !URL_FRONTEND) {
     throw new Error('GMAIL_USER, GMAIL_PASSWORD, and URL_FRONTEND are required to send verification emails');
   }
 
@@ -23,7 +24,7 @@ export async function sendVerificationEmail(email, token) {
     secure: false,
     connectionTimeout: 8000,
     socketTimeout: 8000,
-    auth: { user: GMAIL_USER, pass: GMAIL_PASSWORD }
+    auth: { user: GMAIL_USER, pass: gmailPassword }
   });
   const frontendUrl = URL_FRONTEND.split(',')[0].trim().replace(/\/$/, '');
   const verificationUrl = `${frontendUrl}/verify-email?token=${encodeURIComponent(token)}`;
