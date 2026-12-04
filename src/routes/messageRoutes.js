@@ -7,10 +7,11 @@ import {
   updateMessage
 } from '../controllers/messageController.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { requireWorkspace } from '../middleware/requireWorkspace.js';
 import { validate } from '../middleware/validate.js';
 
 const router = Router();
-router.use(authenticate);
+router.use(authenticate, requireWorkspace);
 router.get(
   '/channels/:channelId/messages',
   param('channelId').isMongoId().withMessage('El identificador del canal no es válido'),

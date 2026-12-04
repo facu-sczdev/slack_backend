@@ -8,6 +8,7 @@ import {
   updateChannel
 } from '../controllers/channelController.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { requireWorkspace } from '../middleware/requireWorkspace.js';
 import { validate } from '../middleware/validate.js';
 
 const router = Router();
@@ -17,7 +18,7 @@ const channelFields = [
   body('description').optional().trim().isLength({ max: 280 }).withMessage('La descripción no puede superar 280 caracteres')
 ];
 
-router.use(authenticate);
+router.use(authenticate, requireWorkspace);
 router.get('/', listChannels);
 router.post('/', channelFields, validate, createChannel);
 router.get('/:id', channelId, validate, getChannel);

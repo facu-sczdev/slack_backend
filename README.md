@@ -44,11 +44,13 @@ npm start
 
 ## Endpoints
 
-Las rutas de canales y mensajes, y `/api/auth/me`, requieren `Authorization: Bearer <JWT>`. Los cuerpos se envían como JSON. Las respuestas de error tienen la forma `{ "error": "..." }`.
+Las rutas de espacios, canales y mensajes, y `/api/auth/me`, requieren `Authorization: Bearer <JWT>`. Las rutas de canales y mensajes también requieren `X-Workspace-Id`. Los cuerpos se envían como JSON. Las respuestas de error tienen la forma `{ "error": "..." }`.
 
 | Método | Ruta | Entrada | Respuesta / comportamiento |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | — | `200`, `{ "status": "ok" }`. |
+| `GET` | `/api/workspaces` | JWT | `200`, lista el espacio compartido y los espacios privados del usuario; crea el espacio compartido y asocia los canales existentes si aún no existen. |
+| `POST` | `/api/workspaces` | JWT; `{ "name": string }` | `201`, crea un espacio vacío y privado para quien lo creó. Nombre: 2–80 caracteres. |
 | `POST` | `/api/auth/register` | `{ "name": string, "email": string, "password": string }` | `201`, mensaje de confirmación. Crea una cuenta pendiente y envía un enlace de activación mediante Resend. Nombre: 2–80 caracteres; contraseña: 8–128. |
 | `GET` | `/api/auth/verify-email?token=...` | Token recibido por correo | `200`, mensaje de verificación. El token vence en 24 horas. |
 | `POST` | `/api/auth/login` | `{ "email": string, "password": string }` | `200`, `{ "token": string, "user": { "id", "name", "email" } }`. Requiere cuenta verificada. |
@@ -65,11 +67,11 @@ Las rutas de canales y mensajes, y `/api/auth/me`, requieren `Authorization: Bea
 
 Errores comunes: `401` token ausente o inválido; `403` cuenta no verificada o falta de permisos; `404` recurso inexistente; `409` correo o canal duplicado; `422` datos de entrada inválidos.
 
-Todos los usuarios autenticados pueden leer los canales y publicar mensajes. Los canales se comparten en una única comunidad; no hay workspaces, invitaciones ni canales privados.
+El espacio compartido existente conserva los canales y mensajes actuales. Cada espacio nuevo aísla sus canales y mensajes y solo es accesible para su creador; todavía no hay invitaciones ni miembros adicionales. Las solicitudes de canales y mensajes deben incluir el identificador activo en `X-Workspace-Id`.
 
 ## Postman
 
-Importa [`postman/slack.postman_collection.json`](./postman/slack.postman_collection.json). Registra y verifica un usuario, inicia sesión y define la variable `token`. Después crea un canal y asigna su `_id` a `channelId` para probar sus mensajes.
+Importa [`postman/slack.postman_collection.json`](./postman/slack.postman_collection.json). Registra y verifica un usuario, inicia sesión y define la variable `token`. Ejecuta `List workspaces` y define `workspaceId`; después crea un canal y asigna su `_id` a `channelId` para probar sus mensajes.
 
 ## Despliegue
 
