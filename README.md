@@ -8,23 +8,9 @@ API REST de Slack, una aplicación de colaboración con autenticación por corre
 - Una instancia MongoDB local o MongoDB Atlas
 - Una cuenta de Resend con API key y un dominio remitente verificado
 
-## Instalación y ejecución local
 
-Desde PowerShell, en la carpeta `backend`:
 
-```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-npm install
-npm run dev
-```
 
-Completa primero `backend/.env` con tus valores. La API inicia en `http://localhost:4000` por defecto. Comprueba el servicio en `GET http://localhost:4000/api/health`.
-
-Para iniciar sin modo watch:
-
-```powershell
-npm start
-```
 
 ## Variables de entorno
 
@@ -40,11 +26,11 @@ npm start
 | `PORT` | No | Puerto HTTP; predeterminado `4000` o el puerto que asigne el hosting. |
 | `JWT_EXPIRES_IN` | No | Vigencia del JWT, predeterminada `1d`. |
 
-`MYSQL_DB_*` y `LOGGER_PRIVATE_KEY` no son utilizados por esta API. La persistencia usa MongoDB y la autenticación usa `JWT_SECRET`. No publiques `.env` ni pongas credenciales reales en `.env.example`.
+
 
 ## Endpoints
 
-Las rutas de espacios, canales y mensajes, y `/api/auth/me`, requieren `Authorization: Bearer <JWT>`. Las rutas de canales y mensajes también requieren `X-Workspace-Id`. Los cuerpos se envían como JSON. Las respuestas de error tienen la forma `{ "error": "..." }`.
+
 
 | Método | Ruta | Entrada | Respuesta / comportamiento |
 | --- | --- | --- | --- |
@@ -65,14 +51,8 @@ Las rutas de espacios, canales y mensajes, y `/api/auth/me`, requieren `Authoriz
 | `PUT` | `/api/messages/:id` | JWT del autor; `{ "content": string }` | `200`, `{ "message": {...} }`. Solo el autor puede editar. |
 | `DELETE` | `/api/messages/:id` | JWT del autor | `204`. Solo el autor puede eliminar. |
 
-Errores comunes: `401` token ausente o inválido; `403` cuenta no verificada o falta de permisos; `404` recurso inexistente; `409` correo o canal duplicado; `422` datos de entrada inválidos.
 
-El espacio compartido existente conserva los canales y mensajes actuales. Cada espacio nuevo aísla sus canales y mensajes y solo es accesible para su creador; todavía no hay invitaciones ni miembros adicionales. Las solicitudes de canales y mensajes deben incluir el identificador activo en `X-Workspace-Id`.
 
-## Postman
 
-Importa [`postman/slack.postman_collection.json`](./postman/slack.postman_collection.json). Registra y verifica un usuario, inicia sesión y define la variable `token`. Ejecuta `List workspaces` y define `workspaceId`; después crea un canal y asigna su `_id` a `channelId` para probar sus mensajes.
 
-## Despliegue
 
-`render.yaml` configura el servicio de Render para esta API. Define en el panel las variables requeridas, MongoDB Atlas, Resend y el origen público del frontend en `URL_FRONTEND`. Verifica el dominio remitente en Resend antes de enviar a destinatarios externos. Usa HTTPS y secretos únicos en producción.
